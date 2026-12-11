@@ -34,6 +34,7 @@
 #include <linux/of.h>
 #include <linux/of_gpio.h>
 #include <linux/pinctrl/consumer.h>
+#include <linux/hwid.h>
 #include <linux/mca/common/mca_log.h>
 #include "bq28z610.h"
 #include "mtk_battery.h"
@@ -44,6 +45,7 @@
 
 static int log_level = 1;
 static ktime_t probe_time = -1;
+static struct bq_fg_chip *g_fg_chip;
 
 #define fg_err(fmt, ...)					\
 do {								\
@@ -4942,16 +4944,53 @@ static int fg_check_device(struct bq_fg_chip *bq)
 			break;
 	}
 
+	memset(bq->model_id, 0, sizeof(bq->model_id));
+	bq->is_bm8j = false;
 	ret = fg_mac_read_block(bq, FG_MAC_CMD_DEVICE_NAME, data, 32);
 	if (ret) {
 		fg_err("failed to get FG_MAC_CMD_DEVICE_NAME\n");
 		fg_err("%s: FG_MAC_CMD_DEVICE_NAME: %s\n", __func__, data);
 	} else {
-		fg_err("%s: FG_MAC_CMD_DEVICE_NAME: %s\n", __func__, data);
+		/* Pack model id starts at byte 5 of the device name block. */
+		memcpy(bq->model_id, &data[5], 4);
+		bq->model_id[4] = '\0';
+		bq->is_bm8j = !memcmp(bq->model_id, "BM8J", 4);
+		fg_err("%s: FG_MAC_CMD_DEVICE_NAME: %s, model_id=%s, is_bm8j=%d\n",
+			__func__, data, bq->model_id, bq->is_bm8j);
 	}
 
 	return ret;
 }
+
+/*
+ * Returns true when this is the global dash SKU that still ships with the
+ * CN (BM8J) battery pack. Such a device keeps the CN charging profile.
+ */
+bool is_dash_gl_cn_battery(void)
+{
+#if IS_ENABLED(CONFIG_XIAOMI_HWID)
+	struct power_supply *psy;
+	struct bq_fg_chip *bq = g_fg_chip;
+
+	if (!is_dash_gl_cn_battery_hwid())
+		return false;
+
+	if (!bq) {
+		psy = power_supply_get_by_name("bms");
+		if (!psy)
+			return false;
+		bq = power_supply_get_drvdata(psy);
+		power_supply_put(psy);
+		if (!bq)
+			return false;
+	}
+
+	return bq->is_bm8j;
+#else
+	return false;
+#endif
+}
+EXPORT_SYMBOL(is_dash_gl_cn_battery);
 
 static int fg_probe(struct i2c_client *client)
 {
@@ -4968,6 +5007,7 @@ static int fg_probe(struct i2c_client *client)
 	bq->dev = &client->dev;
 	bq->client = client;
 	bq->monitor_delay = FG_MONITOR_DELAY_30S;
+	g_fg_chip = bq;
 
 	memcpy(bq->regs, bq_fg_regs, NUM_REGS);
 
@@ -5067,6 +5107,8 @@ static void fg_remove(struct i2c_client *client)
 {
 	struct bq_fg_chip *bq = i2c_get_clientdata(client);
 
+	if (g_fg_chip == bq)
+		g_fg_chip = NULL;
 	power_supply_unregister(bq->fg_psy);
 	mutex_destroy(&bq->data_lock);
 	mutex_destroy(&bq->i2c_rw_lock);

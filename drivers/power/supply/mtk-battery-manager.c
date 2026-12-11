@@ -23,6 +23,7 @@
 #include <linux/sched/clock.h>
 #include <linux/reboot.h>	/*kernel_power_off*/
 #include <linux/suspend.h>
+#include <linux/hwid.h>
 #include <net/sock.h>
 #include <linux/thermal.h>
 
@@ -1116,6 +1117,36 @@ static int battery_is_writeable(struct power_supply *psy, enum power_supply_prop
 	return rc;
 }
 
+/*
+ * Two battery packs are shipped for this platform: a 9000mAh CN pack and a
+ * 8500mAh global pack. The gauge design capacity is the authoritative source,
+ * the region based mapping is only a fallback when the gauge is not readable.
+ */
+static const char *bm_get_dash_model_name(struct mtk_battery *gm)
+{
+	union power_supply_propval val = { 0 };
+	const char *name = NULL;
+	int ret;
+
+	ret = power_supply_get_property(gm->ti_bms_psy,
+			POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN, &val);
+	if (!ret && val.intval >= 8000000 && val.intval <= 9500000)
+		return val.intval >= 8750000 ?
+			"P10U_9000mah_100w" : "P10U_8500mah_100w";
+
+#if IS_ENABLED(CONFIG_XIAOMI_HWID)
+	name = product_name_get();
+#endif
+	if (!name || strcmp(name, "dash"))
+		return "P10U_9000mah_100w";
+
+#if IS_ENABLED(CONFIG_XIAOMI_HWID)
+	if (get_hw_country_version())
+		return "P10U_8500mah_100w";
+#endif
+	return "P10U_9000mah_100w";
+}
+
 static int bs_psy_get_property(struct power_supply *psy,
 	enum power_supply_property psp,
 	union power_supply_propval *val)
@@ -1303,7 +1334,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		val->intval = charger_manager_get_sic_current();
 		break;
 	case POWER_SUPPLY_PROP_MODEL_NAME:
-		val->strval = "P10U_9000mah_100w";
+		val->strval = bm_get_dash_model_name(gm);
 		break;
 	default:
 		ret = -EINVAL;

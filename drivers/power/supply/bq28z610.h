@@ -221,6 +221,8 @@ struct bq_fg_chip {
 	int adapting_power;
 	bool chip_ok;
 	bool batt_fc;
+	bool is_bm8j;
+	char model_id[8];
 	struct wakeup_source *bms_wakelock;
 	int monitor_delay;
 	int ui_soc;
@@ -414,6 +416,7 @@ struct mtk_bms_sysfs_field_info {
 
 extern int bms_get_property(enum bms_property bp, int *val);
 extern int bms_set_property(enum bms_property bp, int val);
+extern bool is_dash_gl_cn_battery(void);
 extern int bms_get_soh_sn(struct power_supply *psy, char *buf);
 extern int bms_get_batt_sn(struct power_supply *psy, char *buf);
 

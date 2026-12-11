@@ -762,6 +762,7 @@ struct mtk_charger {
 	struct step_jeita_cfg0 flip_step_chg_cfg[STEP_JEITA_TUPLE_COUNT];
 	struct step_jeita_cfg0 step_normal_chg_cfg[STEP_JEITA_TUPLE_COUNT];
 	bool step_normal_chg;
+	bool dash_gl_mode;
 	int step_fallback_hyst;
 	int step_forward_hyst;
 	int jeita_fallback_hyst;

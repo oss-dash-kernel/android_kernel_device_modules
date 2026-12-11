@@ -3600,6 +3600,66 @@ static void charge_monitor_func(struct work_struct *work)
 static int debug_cycle_count = 0;
 module_param_named(debug_cycle_count, debug_cycle_count, int, 0600);
 
+/*
+ * The GL profile uses the same property layout with a "_gl" suffix. When the
+ * property is missing (e.g. no _cos_gl tables) fall back to the base name.
+ */
+static int step_prop_read_u32_gl(struct device_node *np, char *name,
+				 bool gl, u32 *val)
+{
+	size_t len;
+	int ret = of_property_read_u32(np, name, val);
+
+	if (!ret || !gl)
+		return ret;
+
+	len = strlen(name);
+	if (len > 3 && !strcmp(name + len - 3, "_gl")) {
+		name[len - 3] = '\0';
+		ret = of_property_read_u32(np, name, val);
+	}
+	return ret;
+}
+
+static int step_prop_count_gl(struct device_node *np, char *name, bool gl)
+{
+	size_t len;
+	int total = of_property_count_elems_of_size(np, name, sizeof(u32));
+
+	if (total >= 0 || !gl)
+		return total;
+
+	len = strlen(name);
+	if (len > 3 && !strcmp(name + len - 3, "_gl")) {
+		name[len - 3] = '\0';
+		total = of_property_count_elems_of_size(np, name, sizeof(u32));
+	}
+	return total;
+}
+
+static int step_read_u32_array_gl(struct device_node *np, const char *base,
+				  bool gl, u32 *out, int *len)
+{
+	char name[72];
+	int total;
+
+	if (gl) {
+		snprintf(name, sizeof(name), "%s_gl", base);
+		total = of_property_count_elems_of_size(np, name, sizeof(u32));
+		if (total >= 0) {
+			*len = total;
+			return of_property_read_u32_array(np, name, out,
+							  total);
+		}
+	}
+
+	total = of_property_count_elems_of_size(np, base, sizeof(u32));
+	if (total < 0)
+		return -EINVAL;
+	*len = total;
+	return of_property_read_u32_array(np, base, out, total);
+}
+
 static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 {
 	struct device_node *np = info->pdev->dev.of_node;
@@ -3616,9 +3676,9 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 		info->batt_cell_supplier = val;
 
 	if (info->batt_cell_supplier == BMS_CELL_ATL) {
-		cell_supplier = "_atl";
+		cell_supplier = info->dash_gl_mode ? "_atl_gl" : "_atl";
 	} else {
-		cell_supplier = "_cos";
+		cell_supplier = info->dash_gl_mode ? "_cos_gl" : "_cos";
 	}
 	if (is_between(info->ffc_medium_tbat, info->ffc_high_tbat, info->temp_now)) {
 		cell_temp = "_warm";
@@ -3632,7 +3692,7 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 
 	chr_err("%s: parse %s\n", __func__, name);
 
-	total_length = of_property_count_elems_of_size(np, name, sizeof(u32));
+	total_length = step_prop_count_gl(np, name, info->dash_gl_mode);
 	if (total_length < 0) {
 		chr_err("failed to read total_length of config\n");
 		return -EINVAL;
@@ -3659,7 +3719,7 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 
 		chr_err("%s: parse %s\n", __func__, name);
 
-		total_length = of_property_count_elems_of_size(np, name, sizeof(u32));
+		total_length = step_prop_count_gl(np, name, info->dash_gl_mode);
 		if (total_length < 0) {
 			chr_err("failed to read total_length of config\n");
 			return -EINVAL;
@@ -3685,7 +3745,7 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 
 	chr_err("%s: parse %s\n", __func__, name);
 
-	if (of_property_read_u32(np, name, &val) >= 0)
+	if (step_prop_read_u32_gl(np, name, info->dash_gl_mode, &val) >= 0)
 		info->iterm_ffc = val;
 	else {
 		chr_err("failed to parse %s use default\n", name);
@@ -3698,7 +3758,7 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 
 	chr_err("%s: parse %s\n", __func__, name);
 
-	if (of_property_read_u32(np, name, &val) >= 0)
+	if (step_prop_read_u32_gl(np, name, info->dash_gl_mode, &val) >= 0)
 		info->iterm_ffc_little_warm = val;
 	else {
 		chr_err("failed to parse %s use default\n", name);
@@ -3711,7 +3771,7 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 
 	chr_err("%s: parse %s\n", __func__, name);
 
-	if (of_property_read_u32(np, name, &val) >= 0)
+	if (step_prop_read_u32_gl(np, name, info->dash_gl_mode, &val) >= 0)
 		info->iterm_ffc_warm = val;
 	else {
 		chr_err("failed to parse %s use default\n", name);
@@ -3724,7 +3784,7 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 
 	chr_err("%s: parse %s\n", __func__, name);
 
-	if (of_property_read_u32(np, name, &val) >= 0)
+	if (step_prop_read_u32_gl(np, name, info->dash_gl_mode, &val) >= 0)
 		info->iterm_ffc_little_hot = val;
 	else {
 		chr_err("failed to parse %s use default\n", name);
@@ -3737,7 +3797,7 @@ static int parse_battery_cycle_dts(struct mtk_charger *info, int cycle)
 
 	chr_err("%s: parse %s\n", __func__, name);
 
-	if (of_property_read_u32(np, name, &val) >= 0)
+	if (step_prop_read_u32_gl(np, name, info->dash_gl_mode, &val) >= 0)
 		info->iterm_ffc_hot = val;
 	else {
 		chr_err("failed to parse %s use default\n", name);
@@ -4061,13 +4121,8 @@ int step_jeita_init(struct mtk_charger *info, struct device *dev)
 		return ret;
 	}
 
-	total_length = of_property_count_elems_of_size(np, "jeita_fcc_cfg", sizeof(u32));
-	if (total_length < 0) {
-		chr_err("failed to read total_length of config\n");
-		return -EINVAL;
-	}
-
-	ret = of_property_read_u32_array(np, "jeita_fcc_cfg", (u32 *)info->jeita_fcc_cfg, total_length);
+	ret = step_read_u32_array_gl(np, "jeita_fcc_cfg", info->dash_gl_mode,
+			(u32 *)info->jeita_fcc_cfg, &total_length);
 	if (ret) {
 		chr_err("failed to parse jeita_fcc_cfg\n");
 		return ret;
@@ -4077,13 +4132,8 @@ int step_jeita_init(struct mtk_charger *info, struct device *dev)
 		chr_info("JEITA_FCC %d %d %d %d %d\n", info->jeita_fcc_cfg[i].low_threshold, info->jeita_fcc_cfg[i].high_threshold,
 				info->jeita_fcc_cfg[i].extra_threshold, info->jeita_fcc_cfg[i].low_value, info->jeita_fcc_cfg[i].high_value);
 
-	total_length = of_property_count_elems_of_size(np, "jeita_fv_cfg", sizeof(u32));
-	if (total_length < 0) {
-		chr_err("failed to read total_length of config\n");
-		return -EINVAL;
-	}
-
-	ret = of_property_read_u32_array(np, "jeita_fv_cfg", (u32 *)info->jeita_fv_cfg, total_length);
+	ret = step_read_u32_array_gl(np, "jeita_fv_cfg", info->dash_gl_mode,
+			(u32 *)info->jeita_fv_cfg, &total_length);
 	if (ret) {
 		chr_err("failed to parse jeita_fv_cfg\n");
 		return ret;

@@ -72,6 +72,8 @@
 
 #include "mtk_charger.h"
 #include "mtk_battery.h"
+#include <linux/hwid.h>
+extern bool is_dash_gl_cn_battery(void);
 #ifdef CONFIG_SUPPORT_DUAL_BATTERY
 #include "mpc8011b.h"
 #else
@@ -215,6 +217,27 @@ int mtk_charger_notifier(struct mtk_charger *info, int event)
 	return srcu_notifier_call_chain(&info->evt_nh, event, NULL);
 }
 
+/*
+ * The global "dash" project (project_no 17) uses the GL charge profile unless
+ * it is the narrow SKU that still ships with the CN BM8J battery pack.
+ */
+static bool mtk_charger_is_dash_gl_mode(void)
+{
+#if IS_ENABLED(CONFIG_XIAOMI_HWID)
+	const char *name = product_name_get();
+
+	if (!name || strcmp(name, "dash"))
+		return false;
+
+	if (!get_hw_country_version())
+		return false;
+
+	return !is_dash_gl_cn_battery();
+#else
+	return false;
+#endif
+}
+
 static void mtk_charger_parse_dt(struct mtk_charger *info,
 				struct device *dev)
 {
@@ -222,6 +245,8 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 	u32 val = 0;
 	struct device_node *boot_node = NULL;
 	struct tag_bootmode *tag = NULL;
+
+	info->dash_gl_mode = mtk_charger_is_dash_gl_mode();
 
 	boot_node = of_parse_phandle(dev->of_node, "bootmode", 0);
 	if (!boot_node)
@@ -842,6 +867,57 @@ static void mtk_charger_parse_dt(struct mtk_charger *info,
 	else {
 		chr_err("failed to parse iterm_cold use iterm\n");
 		info->iterm_cold = info->iterm;
+	}
+
+	if (info->dash_gl_mode) {
+		if (of_property_read_u32(np, "ffc_low_tbat_gl", &val) >= 0)
+			info->ffc_low_tbat = val;
+		if (of_property_read_u32(np, "ffc_medium_tbat_gl", &val) >= 0)
+			info->ffc_medium_tbat = val;
+		if (of_property_read_u32(np, "ffc_little_warm_tbat_gl", &val) >= 0)
+			info->ffc_little_warm_tbat = val;
+		if (of_property_read_u32(np, "ffc_warm_tbat_gl", &val) >= 0)
+			info->ffc_warm_tbat = val;
+		if (of_property_read_u32(np, "ffc_little_high_tbat_gl", &val) >= 0)
+			info->ffc_little_high_tbat = val;
+		if (of_property_read_u32(np, "ffc_high_tbat_gl", &val) >= 0)
+			info->ffc_high_tbat = val;
+
+		if (of_property_read_u32(np, "fv_gl", &val) >= 0)
+			info->fv = val;
+		if (of_property_read_u32(np, "fv_normal_gl", &val) >= 0)
+			info->fv_normal = val;
+		else
+			info->fv_normal = info->fv;
+		if (of_property_read_u32(np, "fv_normal_warm_gl", &val) >= 0)
+			info->fv_normal_warm = val;
+		else
+			info->fv_normal_warm = info->fv;
+		if (of_property_read_u32(np, "fv_normal_little_high_gl", &val) >= 0)
+			info->fv_normal_little_high = val;
+		else
+			info->fv_normal_little_high = info->fv_normal;
+		if (of_property_read_u32(np, "fv_normal_high_gl", &val) >= 0)
+			info->fv_normal_high = val;
+		else
+			info->fv_normal_high = info->fv;
+		if (of_property_read_u32(np, "fv_ffc_gl", &val) >= 0)
+			info->fv_ffc = val;
+
+		if (of_property_read_u32(np, "iterm_cold_gl", &val) >= 0)
+			info->iterm_cold = val;
+		if (of_property_read_u32(np, "iterm_gl", &val) >= 0)
+			info->iterm = val;
+		if (of_property_read_u32(np, "iterm_warm_gl", &val) >= 0)
+			info->iterm_warm = val;
+
+		chr_info("dash GL profile: fv=%d,%d,%d,%d fv_ffc=%d iterm=%d,%d,%d ffc_tbat=%d,%d,%d,%d,%d,%d\n",
+			info->fv, info->fv_normal, info->fv_normal_warm,
+			info->fv_normal_high, info->fv_ffc, info->iterm,
+			info->iterm_warm, info->iterm_cold, info->ffc_low_tbat,
+			info->ffc_medium_tbat, info->ffc_little_warm_tbat,
+			info->ffc_warm_tbat, info->ffc_little_high_tbat,
+			info->ffc_high_tbat);
 	}
 
 	chr_info("parse fv = %d,%d,%d,%d, fv_ffc = %d, iterm = %d, iterm_ffc = %d, ffc_low_tbat = %d, ffc_medium_tbat = %d, ffc_warm_tbat=%d, ffc_high_tbat = %d, ffc_high_soc = %d, max_fcc=%d\n",
