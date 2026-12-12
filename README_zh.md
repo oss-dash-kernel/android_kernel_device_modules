@@ -64,6 +64,6 @@ cd kernel/platform/kernel-6.6
 
 由于牵扯的版权比较多，我已尽可能的尝试整理，不能排除出现版权头、许可证不匹配，以及我冒领版权等情况。如果你发现某些代码的版权不属于我或者标错了，请直接开 Issue，我看到后会及时处理，非常感谢。
 
-如果你喜欢，请查看不叠加于许可证的 [Don't Be A Dick License v1.2](https://github.com/Content-Creation-Club/android_kernel_common_xiaomi/blob/main/DBAD.md) 与 [The Fuck Around And Find Out License v0.2](https://github.com/Content-Creation-Club/android_kernel_common_xiaomi/blob/main/FAFOL.md) 的道德使用条件。
+如果你喜欢，请查看不叠加于许可证的 [Don't Be A Dick License v1.2](DBAD.md) 与 [The Fuck Around And Find Out License v0.2](FAFOL.md) 的道德使用条件。
 
 别当傻逼，自己折腾，后果自负。

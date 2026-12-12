@@ -66,6 +66,6 @@ Individual files remain subject to their original upstream licenses. See [COPYIN
 
 Due to copyright and licensing being a total minefield, I’ve tried my best to sort things out. Mismatched copyright headers, wrong licenses, or accidental attribution mess-ups might still exist. If you spot code that belongs to you and isn't properly credited, please open an Issue, and I'll sort it out ASAP.
 
-In addition (and purely in spirit), please observe the non-legally-binding moral terms of the [Don't Be A Dick License v1.2](https://github.com/Content-Creation-Club/android_kernel_common_xiaomi/blob/main/DBAD.md) and [The Fuck Around And Find Out License v0.2](https://github.com/Content-Creation-Club/android_kernel_common_xiaomi/blob/main/FAFOL.md).
+In addition (and purely in spirit), please observe the non-legally-binding moral terms of the [Don't Be A Dick License v1.2](DBAD.md) and [The Fuck Around And Find Out License v0.2](FAFOL.md).
 
 **TL;DR:** DON'T BE A DICK, DIY your own stuff, and remember: FUCK AROUND AND FIND OUT.
