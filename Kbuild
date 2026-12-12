@@ -14,6 +14,8 @@ obj-y += drivers/iio/adc/
 
 obj-y += drivers/mfd/
 
+obj-y += drivers/mtd/
+
 obj-y += drivers/nvmem/
 
 obj-y += drivers/dma/mediatek/

@@ -648,6 +648,8 @@ mgk_64_device_modules = [
     "drivers/mmc/host/mtk-mmc.ko",
     "drivers/mmc/host/mtk-sd.ko",
     "drivers/mmc/host/mtk-mmc-wp.ko",
+    "drivers/mtd/block2mtd.ko",
+    "drivers/mtd/mtdoops.ko",
     "drivers/net/ethernet/stmicro/stmmac/dwmac-mediatek.ko",
     "drivers/net/ethernet/stmicro/stmmac/mtk_sgmii_pwr.ko",
     "drivers/net/ethernet/stmicro/stmmac/stmmac-platform.ko",
