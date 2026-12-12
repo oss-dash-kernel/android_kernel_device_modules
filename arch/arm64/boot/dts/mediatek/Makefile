@@ -14,5 +14,8 @@ DTC_INCLUDE += $(dir $(src))
 DTC_FLAGS += -@
 
 
-# REDMI Turbo 5 Max (dash) board device-tree overlay
-dtb-$(CONFIG_ARCH_MEDIATEK) += dash.dtb
+# REDMI Turbo 5 Max (dash)
+#
+# mt6991.dts is one self-contained base tree; the dash board overlay ships
+# in dtbo.img and is applied on top by the bootloader.
+dtb-$(CONFIG_ARCH_MEDIATEK) += mt6991.dtb

@@ -14,7 +14,27 @@
 
 load("//build/kernel/kleaf:kernel.bzl", "kernel_dtstree")
 
+# mt6991.dts is the base mt6991 platform tree the bootloader consumes as
+# mt6991.dtb. dash.dts and the dash board fragments are the board-overlay
+# sources kept alongside it; the shipped dtbo.img carries that overlay.
 kernel_dtstree(
     name = "mtk_dt",
+    srcs = glob(
+        [
+            "Makefile",
+            "mediatek/**/*.dtsi",
+            "mediatek/**/*.dts",
+            "mediatek/**/*.dtso",
+        ],
+        exclude = [
+            "**/.*",
+            "**/.*/**",
+            "**/BUILD.bazel",
+            "**/*.bzl",
+        ],
+    ) + [
+        "mediatek/Makefile",
+        "//kernel_device_modules-6.6:mgk_dt-bindings",
+    ],
     visibility = ["//visibility:public"],
 )

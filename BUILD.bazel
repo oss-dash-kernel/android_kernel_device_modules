@@ -84,7 +84,7 @@ define_mgk(
     device_user_modules = mgk_64_device_user_modules,
     platform_device_user_modules = mgk_64_platform_device_user_modules,
     symbol_list = mgk_kmi_symbol_list,
-    dtb_files = ["mediatek/dash.dtb"],
+    dtb_files = ["mediatek/mt6991.dtb"],
 )
 
 # Early bootstrap for the common kernel.
@@ -135,6 +135,7 @@ copy_to_dist_dir(
     name = "kernel_dist",
     data = [
         "//kernel-6.6:kernel_aarch64",
+        ":mgk_64_k66.user/mediatek/mt6991.dtb",
         ":system_modules_load",
         ":mgk_64_k66_merged_uapi_headers.user",
     ] + [":vendor_modules/" + m.split("/")[-1] for m in VENDOR_MODULES if "vendor_dlkm" in VENDOR_MODULES[m]] + [
