@@ -1761,7 +1761,7 @@ bootargs_ext_fac = "cpufreq.default_governor=conservative \
 		iterm_ffc_little_warm_1_cycle_atl_gl = <1728>;
 		iterm_ffc_warm_1_cycle_atl_gl = <2274>;
 		iterm_ffc_little_hot_1_cycle_atl_gl = <3912>;
-		iterm_ffc_hot_1_cycle_atl_gl = <5458>;
+		iterm_ffc_hot_1_cycle_atl_gl = <5093>;
 
 		/* 15-20C cycle step */
 		/* 1-100cls */
