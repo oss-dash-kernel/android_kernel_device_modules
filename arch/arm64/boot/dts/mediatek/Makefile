@@ -16,6 +16,11 @@ DTC_FLAGS += -@
 
 # REDMI Turbo 5 Max (dash)
 #
-# mt6991.dts is one self-contained base tree; the dash board overlay ships
-# in dtbo.img and is applied on top by the bootloader.
+# mt6991.dts is one self-contained base tree the bootloader consumes as
+# mt6991.dtb. dash.dtso is the board overlay compiled to dash.dtbo and
+# packaged into dtbo.img, which the bootloader applies on top of the base.
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6991.dtb
+
+# dash.dtso is compiled through the %.dtbo rule; listing it in dtb-y is how
+# the kernel's dts Makefile picks up extra blobs to build.
+dtb-$(CONFIG_ARCH_MEDIATEK) += dash.dtbo
