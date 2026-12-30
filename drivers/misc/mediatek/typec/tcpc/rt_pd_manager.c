@@ -448,11 +448,14 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 		}
 		usb_get_property(USB_PROP_TYPEC_CC_TOGGLE_18W, &rev_chg_cc_toggle);
 		mca_log_err("reverse_chg_cc_toggle = %d\n", rev_chg_cc_toggle);
+		/*
+		 * Not every plug trips the floating ground contact, so never
+		 * drop to sink-only here: OTG devices would go undetected.
+		 */
 		if (!rev_chg_cc_toggle)
 			tcpm_typec_change_role_postpone(rpmd->tcpc[idx],
-							noti->wd0_state.wd0 ?
-							rpmd->role_def[idx] :
-							TYPEC_ROLE_SNK, true);
+							rpmd->role_def[idx],
+							true);
 		break;
 	case TCP_NOTIFY_PS_CHANGE:
 		dev_dbg(rpmd->dev, "%s vbus_level = %d\n",

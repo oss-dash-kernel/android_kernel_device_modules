@@ -1984,9 +1984,6 @@ int tcpc_typec_init(struct tcpc_device *tcpc, uint8_t typec_role)
 	    typec_role != TYPEC_ROLE_SRC) {
 		reason = "KPOC";
 		typec_role = TYPEC_ROLE_SNK;
-	} else if (tcpc->tcpc_flags & TCPC_FLAGS_FLOATING_GROUND) {
-		reason = "WD0";
-		typec_role = TYPEC_ROLE_SNK;
 	}
 	if (reason) {
 		TYPEC_INFO("%s, typec_init: %s\n",
